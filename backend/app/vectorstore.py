@@ -2,7 +2,7 @@ from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 from langchain_core.embeddings import Embeddings
 from langchain_community.vectorstores import Chroma
 
-from config import CHROMA_DIR, RETRIEVAL_TOP_K, MIN_RELEVANCE_SCORE, RERANK, RERANK_CANDIDATES
+from config import CHROMA_DIR, RETRIEVAL_TOP_K, MIN_RELEVANCE_SCORE, RERANK, RERANK_CANDIDATES, ABSTAIN_MIN
 import logging
 import reranker
 
@@ -77,9 +77,10 @@ def delete_collection(kb_id: str):
         pass
 
 
-def _vector_only_query(kb_id: str, question: str, top_k: int = RETRIEVAL_TOP_K) -> list[dict]:
+def _vector_only_query(kb_id: str, question: str, top_k: int = RETRIEVAL_TOP_K, doc_ids: list[str] | None = None) -> list[dict]:
     store = _get_store(kb_id)
-    results = store.similarity_search_with_score(question, k=top_k)
+    where = {"doc_id": {"$in": doc_ids}} if doc_ids else None
+    results = store.similarity_search_with_score(question, k=top_k, filter=where)
     if not results:
         return []
 
@@ -204,6 +205,8 @@ def query(kb_id: str, question: str, top_k: int = RETRIEVAL_TOP_K, doc_ids: list
     # keep a chunk if it is semantically close, or is one of the top 3 exact-keyword matches
     kept = [c["hit"] for c in ranked
             if c["hit"]["score"] >= MIN_RELEVANCE_SCORE or (c["k"] is not None and c["k"] < 3)]
+    if kept and ABSTAIN_MIN > 0 and max(h["score"] for h in kept) < ABSTAIN_MIN:
+        return []   # nothing is close enough to the question: better to say so than to guess
     if (RERANK if rerank is None else rerank) and len(kept) > 1:
         try:
             return reranker.rerank(question, kept[:RERANK_CANDIDATES], top_k)

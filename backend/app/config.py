@@ -62,3 +62,5 @@ CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "120"))
 
 RERANK = os.getenv("RERANK", "0") == "1"
 RERANK_CANDIDATES = int(os.getenv("RERANK_CANDIDATES", "20"))
+
+ABSTAIN_MIN = float(os.getenv("ABSTAIN_MIN", "0"))

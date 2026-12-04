@@ -13,3 +13,14 @@ eval_*.md
 
 backend/app/eval_generated.json
 eval_*.md
+
+eval_results.json
+
+eval_docs/
+
+backend/app/eval_docs/
+
+eval_results.json
+
+eval_gen_cache.json
+eval_generate.md
